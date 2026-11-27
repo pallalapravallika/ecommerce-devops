@@ -6,9 +6,14 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
+COPY wheelhouse/ /wheelhouse/
 COPY requirements.txt .
 
-RUN python -m pip install --no-cache-dir --retries 5 --timeout 120 --prefer-binary -r requirements.txt
+RUN python -m pip install \
+    --no-cache-dir \
+    --no-index \
+    --find-links=/wheelhouse \
+    -r requirements.txt
 
 COPY . .
 
