@@ -1,4 +1,3 @@
-
 trigger:
   - main
 
@@ -17,7 +16,7 @@ steps:
   - task: AzureCLI@2
     displayName: Build and Push Ecommerce Docker Image
     inputs:
-      azureSubscription: azure-ecom-connection
+      azureSubscription: 'Service Connection'
       scriptType: bash
       scriptLocation: inlineScript
       inlineScript: |
