@@ -1,4 +1,3 @@
-
 trigger:
   - main
 
@@ -14,22 +13,37 @@ steps:
   - checkout: self
 
   - script: |
-      echo "Checking PyPI connectivity..."
-      curl -Iv --max-time 30 https://pypi.org/simple/flask/ || true
-    displayName: Check PyPI Network Connectivity
+      echo "Testing Google..."
+      curl -I -L --max-time 20 https://www.google.com
+
+      echo "Testing Python package host..."
+      curl -I -L --max-time 20 https://files.pythonhosted.org
+
+      echo "Testing PyPI..."
+      curl -I -L --max-time 20 https://pypi.org
+    displayName: Test External Network Connectivity
 
   - task: AzureCLI@2
-    displayName: Build and Push Image using ACR
+    displayName: Build and Push Docker Image to ACR
     inputs:
       azureSubscription: 'Service Connection'
       scriptType: bash
       scriptLocation: inlineScript
       inlineScript: |
+        set -e
+
+        echo "Logging in to Azure Container Registry..."
         az acr login --name acrpravallecommerce
 
+        echo "Building Docker image..."
         docker build \
+          --network=host \
+          --pull \
           -f Dockerfile \
           -t $(containerRegistry)/$(imageRepository):$(tag) \
           .
 
+        echo "Pushing Docker image to ACR..."
         docker push $(containerRegistry)/$(imageRepository):$(tag)
+
+        echo "Docker image pushed successfully."
