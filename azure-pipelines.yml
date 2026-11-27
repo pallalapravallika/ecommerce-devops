@@ -1,0 +1,24 @@
+
+trigger:
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  imageRepository: ecommerce-app
+  dockerfilePath: Dockerfile
+  tag: $(Build.BuildId)
+
+steps:
+  - checkout: self
+
+  - task: Docker@2
+    displayName: Build and Push Ecommerce Image
+    inputs:
+      command: buildAndPush
+      repository: $(imageRepository)
+      dockerfile: $(dockerfilePath)
+      containerRegistry: 'ACR-SERVICE-CONNECTION'
+      tags: |
+        $(tag)
