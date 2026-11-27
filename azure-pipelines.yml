@@ -8,17 +8,25 @@ pool:
 variables:
   imageRepository: ecommerce-app
   dockerfilePath: Dockerfile
+  containerRegistry: acrpravallecommerce.azurecr.io
   tag: $(Build.BuildId)
 
 steps:
   - checkout: self
 
-  - task: Docker@2
-    displayName: Build and Push Ecommerce Image
+  - task: AzureCLI@2
+    displayName: Build and Push Ecommerce Docker Image
     inputs:
-      command: buildAndPush
-      repository: $(imageRepository)
-      dockerfile: $(dockerfilePath)
-      containerRegistry: 'ACR-SERVICE-CONNECTION'
-      tags: |
-        $(tag)
+      azureSubscription: azure-ecom-connection
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        az acr login --name acrpravallecommerce
+
+        docker build \
+          -f "$(dockerfilePath)" \
+          -t "$(containerRegistry)/$(imageRepository):$(tag)" \
+          .
+
+        docker push "$(containerRegistry)/$(imageRepository):$(tag)"
+
