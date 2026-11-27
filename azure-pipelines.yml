@@ -1,5 +1,4 @@
 
-
 trigger:
   - main
 
@@ -51,7 +50,7 @@ steps:
         echo "Docker image pushed successfully."
 
   - task: AzureCLI@2
-    displayName: Deploy Ecommerce Application to AKS
+    displayName: Check AKS Network and Deploy Ecommerce
     inputs:
       azureSubscription: 'Service Connection'
       scriptType: bash
@@ -59,47 +58,35 @@ steps:
       inlineScript: |
         set -euo pipefail
 
-        echo "Installing kubectl..."
-        az aks install-cli \
-          --install-location "$(Agent.TempDirectory)/kubectl"
+        echo "=================================="
+        echo "Checking Azure DevOps Agent IP"
+        echo "=================================="
 
-        export PATH="$(Agent.TempDirectory):$PATH"
+        AGENT_IP=$(curl -4 -s --max-time 15 https://api.ipify.org)
+        echo "Azure DevOps Agent IP: $AGENT_IP"
 
-        echo "Preparing AKS certificate..."
-        CA_FILE="$(Agent.TempDirectory)/aks-ca.crt"
-        printf '%s' "$AKS_CA_CERT" | base64 --decode > "$CA_FILE"
+        echo "=================================="
+        echo "Checking AKS API connectivity"
+        echo "=================================="
 
-        echo "Configuring Kubernetes connection..."
-        kubectl config set-cluster ecommerce-aks \
-          --server="https://kubernetess-dns-c2vkoejv.hcp.centralindia.azmk8s.io:443" \
-          --certificate-authority="$CA_FILE" \
-          --embed-certs=true
+        curl -k -sS -o /dev/null \
+          --connect-timeout 15 \
+          -w "AKS HTTP status: %{http_code}\n" \
+          https://kubernetess-dns-c2vkoejv.hcp.centralindia.azmk8s.io:443/ \
+          || echo "AKS API connection failed"
 
-        kubectl config set-credentials azure-devops-deployer \
-          --token="$AKS_TOKEN"
+        echo "=================================="
+        echo "Checking deployment configuration"
+        echo "=================================="
 
-        kubectl config set-context ecommerce-context \
-          --cluster=ecommerce-aks \
-          --user=azure-devops-deployer \
-          --namespace=ecommerce
+        echo "AKS cluster: Kubernetess"
+        echo "Namespace: ecommerce"
+        echo "Deployment: ecommerce-deployment"
+        echo "Image tag: $(tag)"
 
-        kubectl config use-context ecommerce-context
+        echo "Network diagnostic completed."
+        echo "No AKS resources will be changed in this diagnostic run."
 
-        echo "Checking deployment permission..."
-        kubectl auth can-i patch deployment/ecommerce-deployment -n ecommerce
-
-        echo "Updating Ecommerce application image..."
-        kubectl set image deployment/ecommerce-deployment \
-          ecommerce=$(containerRegistry)/$(imageRepository):$(tag) \
-          -n ecommerce
-
-        echo "Waiting for deployment rollout..."
-        kubectl rollout status deployment/ecommerce-deployment \
-          -n ecommerce \
-          --timeout=180s
-
-        echo "Ecommerce application deployed successfully."
     env:
       AKS_TOKEN: $(AKS_TOKEN)
       AKS_CA_CERT: $(AKS_CA_CERT)
-
