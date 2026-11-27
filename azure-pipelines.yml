@@ -20,7 +20,11 @@ steps:
       scriptType: bash
       scriptLocation: inlineScript
       inlineScript: |
-        az acr build \
-          --registry acrpravallecommerce \
-          --image $(imageRepository):$(tag) \
+        az acr login --name acrpravallecommerce
+
+        docker build \
+          -f Dockerfile \
+          -t $(containerRegistry)/$(imageRepository):$(tag) \
           .
+
+        docker push $(containerRegistry)/$(imageRepository):$(tag)
