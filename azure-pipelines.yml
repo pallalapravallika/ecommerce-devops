@@ -13,6 +13,11 @@ variables:
 steps:
   - checkout: self
 
+  - script: |
+      echo "Checking PyPI connectivity..."
+      curl -Iv --max-time 30 https://pypi.org/simple/flask/ || true
+    displayName: Check PyPI Network Connectivity
+
   - task: AzureCLI@2
     displayName: Build and Push Image using ACR
     inputs:
