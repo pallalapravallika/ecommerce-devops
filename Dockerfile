@@ -1,3 +1,4 @@
+
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -7,8 +8,7 @@ ENV PYTHONUNBUFFERED=1
 
 COPY requirements.txt .
 
-RUN python -m pip install --upgrade pip --retries 15 --timeout 600 && \
-    python -m pip install --no-cache-dir --retries 15 --timeout 600 --prefer-binary -r requirements.txt
+RUN python -m pip install --no-cache-dir --retries 5 --timeout 120 --prefer-binary -r requirements.txt
 
 COPY . .
 
