@@ -1,4 +1,5 @@
 
+
 trigger:
   - main
 
@@ -48,3 +49,57 @@ steps:
         docker push $(containerRegistry)/$(imageRepository):$(tag)
 
         echo "Docker image pushed successfully."
+
+  - task: AzureCLI@2
+    displayName: Deploy Ecommerce Application to AKS
+    inputs:
+      azureSubscription: 'Service Connection'
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+
+        echo "Installing kubectl..."
+        az aks install-cli \
+          --install-location "$(Agent.TempDirectory)/kubectl"
+
+        export PATH="$(Agent.TempDirectory):$PATH"
+
+        echo "Preparing AKS certificate..."
+        CA_FILE="$(Agent.TempDirectory)/aks-ca.crt"
+        printf '%s' "$AKS_CA_CERT" | base64 --decode > "$CA_FILE"
+
+        echo "Configuring Kubernetes connection..."
+        kubectl config set-cluster ecommerce-aks \
+          --server="https://kubernetess-dns-c2vkoejv.hcp.centralindia.azmk8s.io:443" \
+          --certificate-authority="$CA_FILE" \
+          --embed-certs=true
+
+        kubectl config set-credentials azure-devops-deployer \
+          --token="$AKS_TOKEN"
+
+        kubectl config set-context ecommerce-context \
+          --cluster=ecommerce-aks \
+          --user=azure-devops-deployer \
+          --namespace=ecommerce
+
+        kubectl config use-context ecommerce-context
+
+        echo "Checking deployment permission..."
+        kubectl auth can-i patch deployment/ecommerce-deployment -n ecommerce
+
+        echo "Updating Ecommerce application image..."
+        kubectl set image deployment/ecommerce-deployment \
+          ecommerce=$(containerRegistry)/$(imageRepository):$(tag) \
+          -n ecommerce
+
+        echo "Waiting for deployment rollout..."
+        kubectl rollout status deployment/ecommerce-deployment \
+          -n ecommerce \
+          --timeout=180s
+
+        echo "Ecommerce application deployed successfully."
+    env:
+      AKS_TOKEN: $(AKS_TOKEN)
+      AKS_CA_CERT: $(AKS_CA_CERT)
+
