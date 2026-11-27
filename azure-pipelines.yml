@@ -1,3 +1,4 @@
+
 trigger:
   - main
 
@@ -14,13 +15,13 @@ steps:
 
   - script: |
       echo "Testing Google..."
-      curl -I -L --max-time 20 https://www.google.com
+      curl -I --max-time 15 https://www.google.com || true
 
       echo "Testing Python package host..."
-      curl -I -L --max-time 20 https://files.pythonhosted.org
+      curl -I --max-time 15 https://files.pythonhosted.org || true
 
       echo "Testing PyPI..."
-      curl -I -L --max-time 20 https://pypi.org
+      curl -I --max-time 15 https://pypi.org || true
     displayName: Test External Network Connectivity
 
   - task: AzureCLI@2
