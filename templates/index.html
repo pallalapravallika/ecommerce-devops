@@ -1,0 +1,141 @@
+﻿
+{% extends "base.html" %}
+{% block title %}E-Commerce | Mobiles & Laptops{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow"><span class="eyebrow-dot"></span> THE NEXT-GEN TECH STORE</span>
+    <h1>Upgrade your<br><span>everyday.</span></h1>
+    <p>Discover powerful laptops and the latest smartphones, all in one place. Find the right tech for the way you live, work and create.</p>
+    <div class="hero-actions">
+      <a class="button button-light" href="#products">Explore products â†—</a>
+      <a class="hero-link" href="#stores">Explore our stores â†’</a>
+    </div>
+    <div class="hero-proof">
+      <div class="proof-avatars"><span>H</span><span>B</span><span>C</span></div>
+      <div><strong>5 city stores</strong><small>One connected shopping experience</small></div>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="hero-glow"></div>
+    <img class="hero-laptop" src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1100&q=85" alt="Laptop on a clean desk">
+    <div class="hero-phone-wrap">
+      <img src="https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=500&q=85" alt="Modern smartphone">
+    </div>
+    <div class="floating-chip chip-top"><span>âœ¦</span> Tech for every day</div>
+    <div class="floating-chip chip-bottom"><b>01</b><span>Find your<br>next favourite</span></div>
+  </div>
+</section>
+
+<section class="benefit-row" aria-label="Shopping highlights">
+  <div><span class="benefit-icon">âŒ</span><span><b>Curated devices</b><small>Mobiles & laptops</small></span></div>
+  <div><span class="benefit-icon">âŒ–</span><span><b>5 city stores</b><small>Shop across locations</small></span></div>
+  <div><span class="benefit-icon">â™¡</span><span><b>Easy shopping</b><small>Cart and order tracking</small></span></div>
+  <div><span class="benefit-icon">âœ“</span><span><b>Demo checkout</b><small>Safe project simulation</small></span></div>
+</section>
+
+<section class="section-block" id="stores">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow eyebrow-dark">SHOP YOUR WAY</span>
+      <h2>Our city stores<span class="heading-period">.</span></h2>
+    </div>
+    <p>Explore the E-Commerce network across five major cities.</p>
+  </div>
+
+  <div class="store-grid">
+    {% set store_images = [
+      'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1590402494682-cd3fb53b1f70?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=600&q=80'
+    ] %}
+
+    {% for s in stores %}
+      <a href="{{ url_for('store_products', store_id=s.id) }}"
+         class="store-card"
+         style="--store-image: url('{{ store_images[loop.index0 % 5] }}'); text-decoration:none; color:inherit;">
+        <span class="store-number">0{{ loop.index }}</span>
+        <div>
+          <small>E-Commerce STORE</small>
+          <h3>{{ s.name }}</h3>
+        </div>
+        <span class="store-arrow">â†—</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section-block products-section" id="products">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow eyebrow-dark">THE TECH EDIT</span>
+      <h2>Find your next device<span class="heading-period">.</span></h2>
+    </div>
+    <p>Thoughtfully selected devices for work, play and everything in between.</p>
+  </div>
+
+  <div class="category-ribbon">
+    <span>âœ¦</span> MOBILES <i></i> LAPTOPS <i></i> SMARTER EVERYDAY
+  </div>
+
+  <div class="products-grid">
+    {% for p in products %}
+      <article class="product-card">
+        <div class="product-image-wrap">
+          {% if p.image_url %}
+            <img class="product-image" src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy">
+          {% elif p.category|lower == 'laptop' %}
+            <img class="product-image" src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=800&q=85" alt="Laptop" loading="lazy">
+          {% else %}
+            <img class="product-image" src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=85" alt="Smartphone" loading="lazy">
+          {% endif %}
+          <span class="product-type">{{ p.category }}</span>
+        </div>
+
+        <div class="product-info">
+          <span class="product-brand">{{ p.brand or 'E-Commerce PICK' }}</span>
+          <h3>{{ p.name }}</h3>
+          {% if p.specifications %}
+            <p class="product-specs">{{ p.specifications }}</p>
+          {% else %}
+            <p class="product-specs">Explore features and specifications.</p>
+          {% endif %}
+
+          <div class="product-bottom">
+            <strong>â‚¹{{ "%.2f"|format(p.price) }}</strong>
+            {% if user %}
+              <form method="post" action="/cart/add/{{ p.id }}">
+                <button class="add-button" type="submit" aria-label="Add {{ p.name }} to cart">ï¼‹</button>
+              </form>
+            {% else %}
+              <a class="add-button add-link" href="/login" aria-label="Login to add {{ p.name }} to cart">ï¼‹</a>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% else %}
+      <div class="empty-products">
+        <div class="empty-icon">âœ¦</div>
+        <h3>Your next favourite device belongs here.</h3>
+        <p>No products have been added yet. An employee or admin can add products after signing in.</p>
+        <a class="button button-dark" href="/login">Employee login</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="closing-banner">
+  <div>
+    <span class="eyebrow">MAKE ROOM FOR BETTER TECH</span>
+    <h2>Good tech.<br>Great everyday.</h2>
+  </div>
+  <a class="button button-light" href="#products">Shop the collection â†—</a>
+</section>
+
+{% endblock %}
+

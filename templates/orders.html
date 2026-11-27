@@ -1,0 +1,5 @@
+﻿{% extends "base.html" %}{% block title %}My orders | E-Commerce{% endblock %}{% block content %}
+<section class="page-intro"><span class="eyebrow eyebrow-dark">YOUR E-Commerce ACTIVITY</span><h1>My orders<span class="heading-period">.</span></h1><p>Keep track of the devices you've ordered.</p></section>
+<div class="orders-list">{% for o in orders %}<article class="order-card"><div class="order-icon">âœ“</div><div class="order-main"><span class="product-brand">ORDER #{{ o.id }}</span><h3>{{ o.product_name }}</h3><p>Quantity {{ o.quantity }} Â· {{ o.payment_method }}</p></div><div class="order-side"><strong>â‚¹{{ "%.2f"|format(o.total) }}</strong><span class="status-pill">{{ o.status }}</span></div></article>{% else %}<div class="empty-products"><div class="empty-icon">â–¤</div><h3>No orders yet.</h3><p>Your placed orders will appear here.</p><a class="button button-dark" href="/">Browse products</a></div>{% endfor %}</div>
+{% endblock %}
+

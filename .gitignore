@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+venv/
+.venv/
+instance/
+*.db
+*.sqlite
+*.sqlite3
+.git/
+ecommerce-app-starter/
+k8s/

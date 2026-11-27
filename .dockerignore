@@ -1,0 +1,18 @@
+__pycache__
+*.pyc
+.venv
+venv
+.env
+.git
+
+# Local database files
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup folders
+ecommerce-backup-*/
+
+# Local environment files
+.env*

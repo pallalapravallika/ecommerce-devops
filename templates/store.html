@@ -1,0 +1,58 @@
+﻿
+{% extends "base.html" %}
+{% block title %}{{ store.name }} | E-Commerce{% endblock %}
+
+{% block content %}
+<section class="section-block">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow eyebrow-dark">E-Commerce CITY STORE</span>
+            <h2>{{ store.name }} Products<span class="heading-period">.</span></h2>
+        </div>
+        <p>Explore mobiles and laptops available in {{ store.name }}.</p>
+    </div>
+
+    <div class="products-grid">
+        {% for p in products %}
+        <article class="product-card">
+            <div class="product-image-wrap">
+                {% if p.image_url %}
+                <img class="product-image" src="{{ p.image_url }}" alt="{{ p.name }}">
+                {% elif p.category|lower == 'laptop' %}
+                <img class="product-image" src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=800&q=85" alt="Laptop">
+                {% else %}
+                <img class="product-image" src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=85" alt="Mobile">
+                {% endif %}
+                <span class="product-type">{{ p.category }}</span>
+            </div>
+
+            <div class="product-info">
+                <span class="product-brand">{{ p.brand or 'E-Commerce PICK' }}</span>
+                <h3>{{ p.name }}</h3>
+                <p class="product-specs">{{ p.specifications or 'Explore product features.' }}</p>
+
+                <div class="product-bottom">
+                    <strong>â‚¹{{ "%.2f"|format(p.price) }}</strong>
+                    {% if user %}
+                    <form method="post" action="/cart/add/{{ p.id }}">
+                        <button class="add-button" type="submit">+</button>
+                    </form>
+                    {% else %}
+                    <a class="add-button add-link" href="/login">+</a>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% else %}
+        <div class="empty-products">
+            <h3>No products available yet.</h3>
+            <p>Products added to this store will appear here.</p>
+            <a class="button button-dark" href="/">Back to home</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <p><a href="/">â† Back to all stores</a></p>
+</section>
+{% endblock %}
+
