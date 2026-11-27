@@ -3,7 +3,7 @@ trigger:
   - main
 
 pool:
-  vmImage: Default
+  name: Default
 
 variables:
   imageRepository: ecommerce-app
@@ -13,80 +13,94 @@ variables:
 steps:
   - checkout: self
 
-  - script: |
-      echo "Testing Google..."
-      curl -I --max-time 15 https://www.google.com || true
-
-      echo "Testing Python package host..."
-      curl -I --max-time 15 https://files.pythonhosted.org || true
-
-      echo "Testing PyPI..."
-      curl -I --max-time 15 https://pypi.org || true
-    displayName: Test External Network Connectivity
-
   - task: AzureCLI@2
     displayName: Build and Push Docker Image to ACR
     inputs:
       azureSubscription: 'Service Connection'
-      scriptType: bash
+      scriptType: ps
       scriptLocation: inlineScript
       inlineScript: |
-        set -e
+        $ErrorActionPreference = "Stop"
 
-        echo "Logging in to Azure Container Registry..."
+        Write-Host "Logging in to Azure Container Registry..."
         az acr login --name acrpravallecommerce
 
-        echo "Building Docker image..."
-        docker build \
-          --network=host \
-          --pull \
-          -f Dockerfile \
-          -t $(containerRegistry)/$(imageRepository):$(tag) \
-          .
+        if ($LASTEXITCODE -ne 0) {
+          throw "ACR login failed"
+        }
 
-        echo "Pushing Docker image to ACR..."
-        docker push $(containerRegistry)/$(imageRepository):$(tag)
+        Write-Host "Building Docker image..."
+        docker build --pull -f Dockerfile -t "$(containerRegistry)/$(imageRepository):$(tag)" .
 
-        echo "Docker image pushed successfully."
+        if ($LASTEXITCODE -ne 0) {
+          throw "Docker build failed"
+        }
 
-  - task: AzureCLI@2
-    displayName: Check AKS Network and Deploy Ecommerce
+        Write-Host "Pushing Docker image to ACR..."
+        docker push "$(containerRegistry)/$(imageRepository):$(tag)"
+
+        if ($LASTEXITCODE -ne 0) {
+          throw "Docker push failed"
+        }
+
+        Write-Host "Docker image pushed successfully."
+
+  - task: PowerShell@2
+    displayName: Deploy Ecommerce Application to AKS
     inputs:
-      azureSubscription: 'Service Connection'
-      scriptType: bash
-      scriptLocation: inlineScript
-      inlineScript: |
-        set -euo pipefail
+      targetType: inline
+      script: |
+        $ErrorActionPreference = "Stop"
 
-        echo "=================================="
-        echo "Checking Azure DevOps Agent IP"
-        echo "=================================="
+        Write-Host "Checking AKS connection..."
 
-        AGENT_IP=$(curl -4 -s --max-time 15 https://api.ipify.org)
-        echo "Azure DevOps Agent IP: $AGENT_IP"
+        $env:KUBECONFIG = "$env:AGENT_TEMPDIRECTORY\ecommerce-kubeconfig"
 
-        echo "=================================="
-        echo "Checking AKS API connectivity"
-        echo "=================================="
+        $caFile = "$env:AGENT_TEMPDIRECTORY\aks-ca.crt"
+        $caBytes = [Convert]::FromBase64String($env:AKS_CA_CERT)
+        [System.IO.File]::WriteAllBytes($caFile, $caBytes)
 
-        curl -k -sS -o /dev/null \
-          --connect-timeout 15 \
-          -w "AKS HTTP status: %{http_code}\n" \
-          https://kubernetess-dns-c2vkoejv.hcp.centralindia.azmk8s.io:443/ \
-          || echo "AKS API connection failed"
+        kubectl config set-cluster ecommerce-aks `
+          --server="https://kubernetess-dns-c2vkoejv.hcp.centralindia.azmk8s.io:443" `
+          --certificate-authority="$caFile" `
+          --embed-certs=true
 
-        echo "=================================="
-        echo "Checking deployment configuration"
-        echo "=================================="
+        if ($LASTEXITCODE -ne 0) { throw "Cluster configuration failed" }
 
-        echo "AKS cluster: Kubernetess"
-        echo "Namespace: ecommerce"
-        echo "Deployment: ecommerce-deployment"
-        echo "Image tag: $(tag)"
+        kubectl config set-credentials azure-devops-deployer `
+          --token="$env:AKS_TOKEN"
 
-        echo "Network diagnostic completed."
-        echo "No AKS resources will be changed in this diagnostic run."
+        if ($LASTEXITCODE -ne 0) { throw "Authentication configuration failed" }
 
+        kubectl config set-context ecommerce-context `
+          --cluster=ecommerce-aks `
+          --user=azure-devops-deployer `
+          --namespace=ecommerce
+
+        kubectl config use-context ecommerce-context
+
+        if ($LASTEXITCODE -ne 0) { throw "Kubernetes context setup failed" }
+
+        Write-Host "Checking deployment permissions..."
+        kubectl auth can-i patch deployment/ecommerce-deployment -n ecommerce
+
+        if ($LASTEXITCODE -ne 0) { throw "Permission check failed" }
+
+        Write-Host "Updating Ecommerce image..."
+        kubectl set image deployment/ecommerce-deployment `
+          ecommerce=acrpravallecommerce.azurecr.io/ecommerce-app:$(tag) `
+          -n ecommerce
+
+        if ($LASTEXITCODE -ne 0) { throw "Image update failed" }
+
+        Write-Host "Waiting for rollout..."
+        kubectl rollout status deployment/ecommerce-deployment `
+          -n ecommerce `
+          --timeout=180s
+
+        if ($LASTEXITCODE -ne 0) { throw "Deployment rollout failed" }
+
+        Write-Host "Ecommerce application deployed successfully."
     env:
       AKS_TOKEN: $(AKS_TOKEN)
       AKS_CA_CERT: $(AKS_CA_CERT)
